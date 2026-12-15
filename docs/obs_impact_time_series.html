@@ -24,7 +24,7 @@
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const DEFAULT_ROOT='https://raw.githubusercontent.com/LiaofanLin-NOAA/rrfs_obs_impact/main/data/';
+const DEFAULT_ROOT='https://raw.githubusercontent.com/rrfsx/rrfs_obs_impact/main/data/';
 const HOUR=3600000;let experiments=[],activeController=null,generation=0;
 function previousDay(now=new Date()){const d=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate())-24*HOUR);return d.toISOString().slice(0,10)}
 function resetDates(){const d=previousDay();$('startDate').value=d;$('endDate').value=d;$('startHour').value='00';$('endHour').value='23'}
