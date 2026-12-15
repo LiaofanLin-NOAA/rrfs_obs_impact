@@ -1,6 +1,6 @@
 # RRFS Observation Impact Monitor
 
-View hourly RRFS observation impact and OMB/OMA time series on the [live monitor](https://liaofanlin-noaa.github.io/rrfs_obs_impact/).
+View hourly RRFS observation impact and OMB/OMA time series on the [live monitor](https://rrfsx.github.io/rrfs_obs_impact/).
 
 ## Configuration
 
