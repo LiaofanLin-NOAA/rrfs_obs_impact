@@ -20,7 +20,7 @@ try:
 except ImportError:
     sys.exit('ERROR: PyYAML is required; set DRIVER_PYTHON to your pyDAmonitor Python.')
 
-root = Path(sys.argv[1])
+root = Path(sys.argv[1]).resolve()
 sys.path.insert(0, str(root / 'scripts'))
 from obs_impact_functions import split_data_types
 parser = argparse.ArgumentParser(description='Process observation impact one UTC cycle at a time.')
