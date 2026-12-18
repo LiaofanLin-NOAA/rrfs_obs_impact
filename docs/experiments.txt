@@ -1,3 +1,4 @@
 # folder | display label | optional URL of data folder
 gaea_rrfsv2c|RRFSv2c (Gaea)
+gaea_13km_soil_nudging_off|RRFS MPAS-JEDI Soil Nudging Off (Gaea)
 rrfs_mpasjedi_conv_sate|RRFS MPAS-JEDI Conventional + Satellite
