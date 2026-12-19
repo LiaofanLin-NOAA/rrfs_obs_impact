@@ -41,9 +41,9 @@ legend{font-weight:750;padding:0 6px}.experiment-select{width:100%;margin-bottom
 <div class="chart-scroll" id="chart-perObs"><div class="empty">Loading…</div></div>
 </section>
 <section class="panel">
-<p class="note">Experiment A and B share an identical horizontal scale within each figure. The A−B panel has its own symmetric scale centered on zero.</p>
-<p class="note"><strong>Statistics:</strong> Each experiment is averaged using its own available cycles, including zero contributions when a type is absent from a valid report. Impact per observation is summed impact divided by summed observation count. A missing type has zero impact and count when reports are available, but impact per observation is N/A when its count is zero. A−B is N/A whenever either value is unavailable. Different periods or missing cycles may affect comparability. Rows follow the existing Observation Impact order for A, then append B-only types in B's order.</p>
-<details id="tableDetails" hidden><summary>View numerical values</summary><div class="table-scroll"><table><thead><tr><th rowspan="2">Data type</th><th colspan="3">Total impact / cycle</th><th colspan="3">Observation count / cycle</th><th colspan="3">Impact / observation</th></tr><tr><th>A</th><th>B</th><th>A−B</th><th>A</th><th>B</th><th>A−B</th><th>A</th><th>B</th><th>A−B</th></tr></thead><tbody id="table"></tbody></table></div></details>
+<p class="note">Experiment A and B share an identical horizontal scale within each figure. The difference panel has its own symmetric scale centered on zero. All three difference panels show the percentage difference relative to A.</p>
+<p class="note"><strong>Statistics:</strong> Each experiment is averaged using its own available cycles, including zero contributions when a type is absent from a valid report. Impact per observation is summed impact divided by summed observation count. A missing type has zero impact and count when reports are available, but impact per observation is N/A when its count is zero. Differences are N/A whenever either value is unavailable. For all three metrics, the relative difference is 100 × (A−B) / |A| and is also N/A when A is zero. Different periods or missing cycles may affect comparability. Rows follow the existing Observation Impact order for A, then append B-only types in B's order.</p>
+<details id="tableDetails" hidden><summary>View numerical values</summary><div class="table-scroll"><table><thead><tr><th rowspan="2">Data type</th><th colspan="3">Total impact / cycle</th><th colspan="3">Observation count / cycle</th><th colspan="3">Impact / observation</th></tr><tr><th>A</th><th>B</th><th>(A−B)/|A| (%)</th><th>A</th><th>B</th><th>(A−B)/|A| (%)</th><th>A</th><th>B</th><th>(A−B)/|A| (%)</th></tr></thead><tbody id="table"></tbody></table></div></details>
 </section><details class="panel"><summary>Missing or unreadable cycles</summary><h3>Experiment A</h3><div id="missingA" class="note">—</div><h3>Experiment B</h3><div id="missingB" class="note">—</div></details></main><footer>RRFS observation impact diagnostics · Data read directly from committed hourly text files · All times UTC</footer>
 <script>
 'use strict';
@@ -66,6 +66,7 @@ function clearChart(message){
  $('tableDetails').hidden=true;$('table').replaceChildren();
 }
 function format(n){return n===null?'N/A':n.toLocaleString('en-US',{maximumSignificantDigits:6})}
+function formatDifference(n,percent){return format(n)+(percent&&n!==null?'%':'')}
 function tick(n){if(n===0)return '0';const a=Math.abs(n);if(a>=1e6)return Number((n/1e6).toPrecision(3)).toString()+'M';if(a>=1000)return Number((n/1000).toPrecision(3)).toString()+'k';return Number(n.toPrecision(3)).toString()}
 const NS='http://www.w3.org/2000/svg';function svgEl(tag,attrs={},text){const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(text!==undefined)n.textContent=text;return n}
 function figureSVG(key){
@@ -97,7 +98,15 @@ function compareRows(reportsA,reportsB,excluded=new Set()){
  const value=(map,type,key,n)=>map.has(type)?map.get(type)[key]:n&&key!=='perObs'?0:null;
  return types.map(type=>{
   const row={type,inA:mapA.has(type),inB:mapB.has(type)};
-  for(const [key] of fields){const va=value(mapA,type,key,reportsA.length),vb=value(mapB,type,key,reportsB.length);row[key]=[va,vb,va===null||vb===null?null:va-vb]}
+  for(const [key] of fields){
+   const va=value(mapA,type,key,reportsA.length),vb=value(mapB,type,key,reportsB.length);
+   let diff=va===null||vb===null?null:va-vb;
+   if(diff!==null){
+    diff=va===0?null:100*(diff/Math.abs(va));
+    if(!Number.isFinite(diff))diff=null;
+   }
+   row[key]=[va,vb,diff];
+  }
   return row;
  });
 }
@@ -105,7 +114,7 @@ function renderFigure(rows,comparison,field){
  const [key,title,unit]=field;
  const W=1320,left=Math.max(215,Math.min(370,Math.max(...rows.map(r=>r.type.length))*9+20)),top=129,rowH=29,bottom=65,gap=70,panelW=(W-left-32-2*gap)/3,H=top+rows.length*rowH+bottom;
  const svg=svgEl('svg',{id:'plot-'+key,class:'comparison-plot',viewBox:`0 0 ${W} ${H}`,role:'img','aria-labelledby':`svgTitle-${key} svgDesc-${key}`,'font-family':'Arial, Helvetica, sans-serif'});
- svg.append(svgEl('title',{id:'svgTitle-'+key},title+' comparison'),svgEl('desc',{id:'svgDesc-'+key},'Three horizontal bar charts with aligned observation type rows: experiment A, experiment B, and A minus B.'));
+ svg.append(svgEl('title',{id:'svgTitle-'+key},title+' comparison'),svgEl('desc',{id:'svgDesc-'+key},'Three horizontal bar charts with aligned observation type rows: experiment A, experiment B, and percentage difference relative to A.'));
  svg.append(svgEl('text',{x:W/2,y:21,'text-anchor':'middle','font-size':20,'font-weight':700,fill:'#182b43'},title),svgEl('text',{x:W/2,y:42,'text-anchor':'middle','font-size':14,fill:'#637489'},unit));
  const valuesAB=rows.flatMap(r=>r[key].slice(0,2)).filter(v=>v!==null);
  let minAB=Math.min(0,...valuesAB),maxAB=Math.max(0,...valuesAB);
@@ -116,17 +125,17 @@ function renderFigure(rows,comparison,field){
   const x0=left+i*(panelW+gap),s=series[i],min=i===2?-diffExtent:minAB,max=i===2?diffExtent:maxAB;
   const scale=v=>x0+(v-min)/(max-min)*panelW,zero=scale(0);
   const group=i===0?comparison.A:i===1?comparison.B:null;
-  const center=x0+panelW/2;
-  svg.append(svgEl('text',{x:center,y:67,'text-anchor':'middle','font-size':17,'font-weight':700,fill:s.color},s.name));
+  const center=x0+panelW/2,isPercent=i===2,panelName=isPercent?'Relative difference (%)':s.name;
+  svg.append(svgEl('text',{x:center,y:67,'text-anchor':'middle','font-size':17,'font-weight':700,fill:s.color},panelName));
   if(group){
    const label=group.exp.label;
    svg.append(svgEl('text',{x:center,y:87,'text-anchor':'middle','font-size':label.length>35?12:14,fill:'#182b43'},label));
    svg.append(svgEl('text',{x:center,y:104,'text-anchor':'middle','font-size':12,fill:'#637489'},`${group.wanted[0]}–${group.wanted.at(-1)} UTC`));
    svg.append(svgEl('text',{x:center,y:119,'text-anchor':'middle','font-size':12,fill:'#637489'},`${group.valid.length} / ${group.wanted.length} available cycles`));
   }else{
-   svg.append(svgEl('text',{x:center,y:87,'text-anchor':'middle','font-size':14,fill:'#637489'},'A minus B'),svgEl('text',{x:center,y:104,'text-anchor':'middle','font-size':12,fill:'#637489'},'Independent symmetric scale'));
+   svg.append(svgEl('text',{x:center,y:87,'text-anchor':'middle','font-size':14,fill:'#637489'},isPercent?'100 × (A−B) / |A|':'A minus B'),svgEl('text',{x:center,y:104,'text-anchor':'middle','font-size':12,fill:'#637489'},'Independent symmetric scale'));
   }
-  for(let t=0;t<=4;t++){const v=min+(max-min)*t/4,x=scale(v);svg.append(svgEl('line',{x1:x,x2:x,y1:top,y2:H-bottom,stroke:'#dce4ed'}),svgEl('text',{x,y:H-bottom+23,'text-anchor':'middle','font-size':13,fill:'#637489'},tick(v)))}
+  for(let t=0;t<=4;t++){const v=min+(max-min)*t/4,x=scale(v);svg.append(svgEl('line',{x1:x,x2:x,y1:top,y2:H-bottom,stroke:'#dce4ed'}),svgEl('text',{x,y:H-bottom+23,'text-anchor':'middle','font-size':13,fill:'#637489'},tick(v)+(isPercent?'%':'')))}
   rows.forEach((r,j)=>{
    const y=top+j*rowH,v=r[key][i],by=y+4;
    svg.append(svgEl('line',{x1:x0,x2:x0+panelW,y1:y+rowH,y2:y+rowH,stroke:'#edf1f6'}));
@@ -134,7 +143,7 @@ function renderFigure(rows,comparison,field){
    if(v===null){const right=zero<x0+panelW-34;svg.append(svgEl('text',{x:zero+(right?5:-5),y:y+rowH/2+4,'text-anchor':right?'start':'end','font-size':12,fill:'#637489'},'N/A'));return}
    const x=scale(v);
    const mark=v===0?svgEl('circle',{cx:zero,cy:y+rowH/2,r:2,fill:s.color}):svgEl('rect',{x:Math.min(zero,x),y:by,width:Math.abs(x-zero),height:rowH-8,fill:s.color});
-   mark.append(svgEl('title',{},`${r.type} · ${title} · ${s.name}: ${format(v)}`));svg.append(mark);
+   mark.append(svgEl('title',{},`${r.type} · ${title} · ${panelName}: ${formatDifference(v,isPercent)}`));svg.append(mark);
   });
   svg.append(svgEl('line',{x1:zero,x2:zero,y1:top,y2:H-bottom,stroke:'#637489','stroke-width':1}));
  }
@@ -144,7 +153,7 @@ function renderFigure(rows,comparison,field){
 function render(rows,comparison){
  for(const field of fields)renderFigure(rows,comparison,field);
  $('table').replaceChildren();
- for(const r of rows){const tr=document.createElement('tr');for(const v of [r.type,...fields.flatMap(([key])=>r[key].map(format))]){const td=document.createElement('td');td.textContent=v;tr.append(td)}$('table').append(tr)}
+ for(const r of rows){const tr=document.createElement('tr');for(const v of [r.type,...fields.flatMap(([key])=>r[key].map((v,i)=>formatDifference(v,i===2)))]){const td=document.createElement('td');td.textContent=v;tr.append(td)}$('table').append(tr)}
  $('tableDetails').hidden=false;
 }
 function applyFilter(){
