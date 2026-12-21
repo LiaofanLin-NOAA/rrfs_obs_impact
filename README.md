@@ -21,4 +21,4 @@ MACHINE=gaeac6 bash run.sh config.yaml
 
 ## Resources
 
-[Tutorial: Set Up for an RRFS Retro](https://github.com/LiaofanLin-NOAA/rrfs_obs_impact/wiki/Tutorial:-Set-Up-for-an-RRFS-Retro)
+- [Tutorial 01: Set Up for an RRFS Retro](https://github.com/LiaofanLin-NOAA/rrfs_obs_impact/wiki/Tutorial-01:-Set-Up-for-an-RRFS-Retro)
