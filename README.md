@@ -22,3 +22,4 @@ MACHINE=gaeac6 bash run.sh config.yaml
 ## Resources
 
 - [Tutorial 01: Set Up for an RRFS Retro](https://github.com/LiaofanLin-NOAA/rrfs_obs_impact/wiki/Tutorial-01:-Set-Up-for-an-RRFS-Retro)
+- [Tutorial 02: How to Use the Observation Impact Comparison Tool](https://github.com/LiaofanLin-NOAA/rrfs_obs_impact/wiki/Tutorial-02:-How-to-Use-the-Observation-Impact-Comparison-Tool)
