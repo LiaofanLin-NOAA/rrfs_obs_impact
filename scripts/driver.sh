@@ -63,8 +63,46 @@ def publish_summaries(text_dir, name):
     if new_files:
         git('add', '--', *new_files)
         git('commit', '--only', '-m', f'Update observation impact summaries for {name}', '--', *new_files)
-    # A prior push may have failed after the summaries were committed.
-    git('push', 'origin', 'HEAD:refs/heads/main')
+
+    # Also publish commits left over from a previous failed push.
+    git('fetch', 'origin', 'main')
+    upstream = git('rev-parse', 'FETCH_HEAD', capture=True).strip()
+    for attempt in range(3):
+        if git('rev-list', '-1', f'HEAD..{upstream}', capture=True).strip():
+            stash = None
+            if git('status', '--porcelain', '--untracked-files=no', capture=True):
+                previous = git('stash', 'list', '-1', '--format=%H', capture=True).strip()
+                git('stash', 'push', '-m', 'rrfs auto-publish: local tracked changes')
+                stash = git('rev-parse', 'refs/stash', capture=True).strip()
+                if stash == previous:
+                    raise ValueError('Unable to stash tracked changes; stopping publish')
+            try:
+                git('rebase', upstream)
+            except subprocess.CalledProcessError:
+                if not git('branch', '--show-current', capture=True).strip():
+                    git('rebase', '--abort')
+                raise
+            finally:
+                if stash:
+                    if git('branch', '--show-current', capture=True).strip() != 'main':
+                        raise ValueError(f'Rebase not finished; local changes saved in stash {stash}')
+                    if git('rev-parse', 'refs/stash', capture=True).strip() != stash:
+                        raise ValueError(f'Stash list changed; restore saved changes manually: {stash}')
+                    print(f'Restoring tracked changes from stash {stash}', flush=True)
+                    git('stash', 'pop', '--index')
+
+        try:
+            git('push', 'origin', 'HEAD:refs/heads/main')
+            return
+        except subprocess.CalledProcessError:
+            if attempt == 2:
+                raise
+            git('fetch', 'origin', 'main')
+            latest = git('rev-parse', 'FETCH_HEAD', capture=True).strip()
+            if latest == upstream:
+                raise
+            upstream = latest
+            print('Remote main changed; retrying publish.', file=sys.stderr, flush=True)
 
 
 try:
